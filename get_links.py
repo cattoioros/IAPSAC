@@ -13,7 +13,7 @@ with sync_playwright() as p:
     all_links = []
 
 
-    for i in range(1,11):        
+    for i in range(500,1500):        
 
         page.goto(f"https://www.autovit.ro/autoturisme/?page={i}")
 
@@ -21,10 +21,9 @@ with sync_playwright() as p:
         "(elements) => elements.map(a => a.href)")
 
         all_links.extend(links)
-        time.sleep(10)
+        with open("links2.json", "w", encoding="utf-8") as f:
+            json.dump(all_links, f, indent=4, ensure_ascii=False)
 
-    with open("links.json", "w", encoding="utf-8") as f:
-        json.dump(all_links, f, indent=4, ensure_ascii=False)
-
+        time.sleep(1.5)
 
     browser.close()

@@ -2,6 +2,25 @@ import playwright.sync_api
 import json
 import re
 import datetime
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
+
+
+LISTING_ID_PATTERN = re.compile(r"[-_](ID[A-Za-z0-9]+)\.html", re.IGNORECASE)
+
+
+class RateLimitedError(Exception):
+    def __init__(self, retry_after):
+        self.retry_after = retry_after
+        super().__init__("Autovit returned HTTP 429")
+
+
+class ListingUnavailableError(ValueError):
+    """The listing is gone or no longer exposes its price."""
+
+
+def extract_listing_id(url):
+    match = LISTING_ID_PATTERN.search(url)
+    return match.group(1) if match else None
 
 
 def parse_number(value):
@@ -18,15 +37,14 @@ def build_listing_dictionary(general, price, details, equipment, url):
     """Normalize the scraped sections into the dataset's listing schema."""
     first_registration = details.get("Data primei inmatriculari")
     features = [
-        item
+        item.strip()
         for category_items in equipment.values()
         for item in category_items
+        if item.strip()
     ]
 
-    listing_match = re.search(r"-([A-Za-z0-9]+)\.html", url)
-
     return {
-        "listing_id": listing_match.group(1) if listing_match else None,
+        "listing_id": extract_listing_id(url),
         "make": details.get("Marca"),
         "model": details.get("Model"),
         "version": details.get("Versiune"),
@@ -41,7 +59,7 @@ def build_listing_dictionary(general, price, details, equipment, url):
             general[4][:-1] if len(general) > 4 else None
         ),
         "power_hp": parse_number(general[5] if len(general) > 5 else None),
-        "price_euro": parse_number(price[0] if price else None),
+        "price_euro": price if price else None,
         "color": details.get("Culoare"),
         "doors": parse_number(details.get("Numar de portiere")),
         "country": "Romania",
@@ -52,14 +70,38 @@ def build_listing_dictionary(general, price, details, equipment, url):
 
 
 
-def extract_car_details(page, url):
-    page.goto(url)
+def extract_car_details(page, url, *, raise_on_rate_limit=False):
+    response = page.goto(
+        url,
+        wait_until="domcontentloaded",
+        timeout=15000,
+    )
+    if (
+        raise_on_rate_limit
+        and response is not None
+        and response.status == 429
+    ):
+        raise RateLimitedError(response.headers.get("retry-after"))
+    if response is not None and response.status in (404, 410):
+        raise ListingUnavailableError(
+            f"HTTP {response.status}: anuntul nu mai este disponibil"
+        )
 
     general = page.locator("p.FxCMd.t9B-P.CgHmQ").all_inner_texts()
 
     general = general[:len(general)-4:2] #ultimele 4 detalii sunt irelevante, punem din 2 in 2 sa eliminam redundanta
 
-    price = page.locator("aside h3.offer-price__number").all_inner_texts() #doar pret nornmal, fara pret net in caz de deducere tva
+    try:
+        price_text = page.locator(".offer-price__number").text_content(
+            timeout=5000
+        )
+    except PlaywrightTimeoutError as error:
+        raise ListingUnavailableError(
+            "anuntul nu mai afiseaza pretul"
+        ) from error
+    if not price_text:
+        raise ListingUnavailableError("anuntul nu mai afiseaza pretul")
+    price = int(price_text.replace(" ", ""))
 
 
 
@@ -92,7 +134,11 @@ def extract_car_details(page, url):
             button.click()
 
         content = button.locator("xpath=following-sibling::div[1]")
-        items = content.locator("p").all_inner_texts()
+        items = [
+            item.strip()
+            for item in content.locator("p").all_inner_texts()
+            if item.strip()
+        ]
 
         equipment[category] = items
 
@@ -103,6 +149,6 @@ def extract_car_details(page, url):
         price,
         details,
         equipment,
-        page.url,
+        url if extract_listing_id(url) else page.url,
     )
     return listing
