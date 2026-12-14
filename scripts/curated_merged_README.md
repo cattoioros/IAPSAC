@@ -14,7 +14,7 @@ folder, curate both sites first, then merge:
 ```
 source .venv/bin/activate
 python scripts/curate_cars.py --input ../cars.json
-python scripts/curate_autoscout.py --input ../autoscout24_19din20.json
+python scripts/curate_autoscout.py --input ../autoscout24_cu_dotari.json
 python scripts/merge_curated.py
 ```
 
@@ -42,8 +42,7 @@ drops the others), so the merge keeps every car. It changes two things:
 ## Things to keep in mind when training
 
 - **Options listed by only one site.** Autovit lists some options that AutoScout has no box for (e.g. `Geamuri electrice spate`), so they are always missing on AutoScout cars, and the reverse. Such options say more about the site than about the car. Prefer options with `on_both_sites = yes` in `feature_counts.csv`, or give the model the `source` column.
-- **`year`** is the production year on Autovit and the registration year on AutoScout.
+- **`year`** is the production year on Autovit and the registration year on AutoScout. New AutoScout cars that are not registered yet get the year of the scrape (flag `year_assumed_from_scrape_date`).
 - **Registration dates** from AutoScout are always the 1st of the month.
 - **Prices differ by country.** Use `country` as an input.
-- **The AutoScout part is not a random sample** of the market (see its README).
 - **Plug-in hybrids:** a few AutoScout plug-ins are labelled `hybrid` because their name gives no hint.

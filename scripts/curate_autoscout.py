@@ -6,7 +6,7 @@ The shared steps are imported from curate_cars.py; this file only holds what is 
 to AutoScout24: vocabulary, names, date format and value checks.
 
 Usage (from the repo root):
-  python scripts/curate_autoscout.py --input ../autoscout24_19din20.json
+  python scripts/curate_autoscout.py --input ../autoscout24_cu_dotari.json
 """
 
 import argparse
@@ -161,7 +161,8 @@ def translate_categories(df: DataFrame) -> DataFrame:
 
 
 def parse_dates(df: DataFrame) -> DataFrame:
-    """'februarie 2023' -> 2023-02-01 (no day given). Invalid years become null."""
+    """'februarie 2023' -> 2023-02-01 (no day given). Invalid years become null.
+    New cars not registered yet have no year on the site: they get the year of the scrape."""
     seen = F.to_timestamp("first_seen_at")
     reg = F.trim(F.col("first_registration_date"))
     month = as_map(base.MONTHS)[F.lower(F.regexp_extract(reg, REG_DATE_PATTERN, 1))]
@@ -171,12 +172,15 @@ def parse_dates(df: DataFrame) -> DataFrame:
 
     year = to_int(F.trim(F.col("year")))
     year_ok = is_true(year.between(1900, F.year(seen) + 1))
+    unregistered_new = (F.col("year").isNull() & reg.isNull()
+                        & is_true(F.col("mileage_km").between(0, base.NEW_CAR_MAX_KM)))
     return with_columns(df, {
         "first_seen_at": seen,
         "first_registration_date": reg_date,
-        "year": F.when(year_ok, year),
+        "year": F.when(year_ok, year).when(unregistered_new, F.year(seen)),
         "_f_reg_date_unparseable_or_future": is_true(reg.isNotNull() & reg_date.isNull()),
         "_f_year_out_of_range": F.col("year").isNotNull() & ~year_ok,
+        "_f_year_assumed_from_scrape_date": unregistered_new,
     })
 
 
@@ -220,7 +224,7 @@ def exclude_commercial_vehicles(df: DataFrame) -> DataFrame:
 # ---------------------------------------------------------------------------
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--input", required=True, help="the AutoScout24 scrape, e.g. ../autoscout24_19din20.json")
+    parser.add_argument("--input", required=True, help="the AutoScout24 scrape, e.g. ../autoscout24_cu_dotari.json")
     parser.add_argument("--out", default=str(base.REPO_ROOT / "data" / "curated_autoscout"))
     args = parser.parse_args()
 
