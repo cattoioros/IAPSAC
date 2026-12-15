@@ -50,10 +50,6 @@ class AdaptiveLimiter:
         self._next_slot = 0.0
         self._cond: asyncio.Condition | None = None
 
-    @property
-    def in_flight(self) -> int:
-        return self._in_flight
-
     def paused_for(self) -> float:
         return max(0.0, self._pause_until - self._clock())
 

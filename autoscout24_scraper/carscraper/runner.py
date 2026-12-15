@@ -42,7 +42,6 @@ class RunStats:
     saved: int = 0
     gone: int = 0
     pages: int = 0
-    failed_pages: int = 0
     errors: int = 0
     blocked: bool = False
     per_country: Counter = field(default_factory=Counter)
@@ -188,7 +187,6 @@ class Runner:
                 if self._attempts[(s.key, page)] < MAX_PAGE_ATTEMPTS:
                     self._sched.add(s, [page])
                 else:
-                    self.stats.failed_pages += 1
                     self.log(f"Pagina {s.key} p{page} a esuat de {MAX_PAGE_ATTEMPTS} ori ({e!r}); "
                              "o reiau la urmatoarea rulare.")
             finally:

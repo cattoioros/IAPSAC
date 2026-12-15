@@ -1,5 +1,3 @@
-import playwright.sync_api
-import json
 import re
 import datetime
 
@@ -51,7 +49,6 @@ def build_listing_dictionary(general, price, details, equipment, url):
     }
 
 
-
 def extract_car_details(page, url):
     page.goto(url)
 
@@ -60,8 +57,6 @@ def extract_car_details(page, url):
     general = general[:len(general)-4:2] #ultimele 4 detalii sunt irelevante, punem din 2 in 2 sa eliminam redundanta
 
     price = page.locator("aside h3.offer-price__number").all_inner_texts() #doar pret nornmal, fara pret net in caz de deducere tva
-
-
 
     container = page.locator('[data-testid="basic_information"]')
     rows = container.locator('[data-testid]')
@@ -76,9 +71,6 @@ def extract_car_details(page, url):
             value = values[1]
 
             details[key] = value
-
-
-
 
     section = page.locator('[data-testid="content-equipments-section"]')
     buttons = section.locator("button")
@@ -95,8 +87,6 @@ def extract_car_details(page, url):
         items = content.locator("p").all_inner_texts()
 
         equipment[category] = items
-
-
 
     listing = build_listing_dictionary(
         general,

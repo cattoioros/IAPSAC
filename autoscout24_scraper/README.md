@@ -2,8 +2,8 @@
 
 Scraper pentru AutoScout24 (toate cele 8 țări: DE, IT, NL, BE, FR, AT, ES, LU). Exportă anunțurile în
 același format ca `cars.json` de pe Autovit (aceleași 20 de câmpuri, în aceeași ordine, plus `url`).
-Exportul (`autoscout24_19din20.json`) este intrarea pentru `scripts/curate_autoscout.py` din rădăcina
-repo-ului.
+Exportul cu dotări (`autoscout24_cu_dotari.json`) este intrarea pentru `scripts/curate_autoscout.py`
+din rădăcina repo-ului.
 
 Rezultatul primei rulări (9–10 noiembrie 2026): 1.372.517 anunțuri unice, dintre care 1.028.777 cu
 19 din 20 de câmpuri (tot în afară de `generation`). Datele nu sunt în git (`data/`, `export/`).

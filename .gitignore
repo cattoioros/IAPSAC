@@ -12,3 +12,4 @@ autoscout24_scraper/export/
 .pytest_cache/
 !autoscout24_scraper/tests/fixtures/*.json
 !docs/sample/*.json
+.DS_Store

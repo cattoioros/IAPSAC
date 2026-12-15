@@ -206,7 +206,7 @@ async def test_attrs_mode_fills_body_color_doors_from_filters(tmp_path):
     assert probed_bodies <= {6, 1, 5}
 
 
-async def test_attrs_mode_upgrades_listings_found_earlier(tmp_path, used_details):
+async def test_attrs_mode_upgrades_listings_found_earlier(tmp_path):
     st = Store(tmp_path / "db.sqlite")
     st.save_basic([("a1", "slug-a1", {"listing_id": "a1", "country": "Luxemburg", "first_seen_at": "T0"})])
     await Runner(st, FakeAttrClient([("a1", "L", 4, 6, 5)]), countries=["L"], mode="attrs",
